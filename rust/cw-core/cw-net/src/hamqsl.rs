@@ -6,8 +6,9 @@
 //! `quick-xml`, accumulating per-tag values as we walk the document.
 
 use chrono::{DateTime, Utc};
+use quick_xml::escape::resolve_predefined_entity;
 use quick_xml::events::Event;
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 use std::collections::{HashMap, HashSet};
 use thiserror::Error;
 
@@ -52,11 +53,42 @@ pub enum HamQslParseError {
     Xml(String),
 }
 
+/// Assign accumulated element text to the innermost open tag (a band-group
+/// condition or a scalar), then clear it. Whitespace-only text is dropped.
+fn flush_text(
+    text: &mut String,
+    stack: &[String],
+    current_band: &Option<(String, String)>,
+    days: &mut HashMap<String, String>,
+    nights: &mut HashMap<String, String>,
+    scalars: &mut HashMap<String, String>,
+) {
+    let value = text.trim().to_string();
+    text.clear();
+    if value.is_empty() {
+        return;
+    }
+    let Some(top) = stack.last() else { return };
+    if top == "band" {
+        if let Some((name, time)) = current_band {
+            if time.eq_ignore_ascii_case("day") {
+                days.insert(name.clone(), value);
+            } else {
+                nights.insert(name.clone(), value);
+            }
+        }
+    } else {
+        scalars.insert(top.clone(), value);
+    }
+}
+
 /// Parse a HamQSL `solarxml.php` payload. `now` becomes the result's
 /// `timestamp` (Swift sets it to `Date()` at parse time).
 pub fn parse(xml: &str, now: DateTime<Utc>) -> Result<HamQslSolarData, HamQslParseError> {
     let mut reader = Reader::from_str(xml);
-    reader.config_mut().trim_text(true);
+    // No reader-level trimming: it would strip spaces around entity refs.
+    // `flush_text` trims the assembled value instead.
+    reader.config_mut().trim_text(false);
 
     let mut buf = Vec::new();
 
@@ -70,10 +102,13 @@ pub fn parse(xml: &str, now: DateTime<Utc>) -> Result<HamQslSolarData, HamQslPar
     let mut days: HashMap<String, String> = HashMap::new();
     let mut nights: HashMap<String, String> = HashMap::new();
     let mut current_band: Option<(String, String)> = None; // (name, time)
+    // Text of the innermost open element, accumulated across events.
+    let mut text = String::new();
 
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(start)) | Ok(Event::Empty(start)) => {
+                flush_text(&mut text, &stack, &current_band, &mut days, &mut nights, &mut scalars);
                 let name = String::from_utf8_lossy(start.name().as_ref()).to_lowercase();
                 if name == "band" {
                     let mut band_name = None;
@@ -81,7 +116,7 @@ pub fn parse(xml: &str, now: DateTime<Utc>) -> Result<HamQslSolarData, HamQslPar
                     for attr in start.attributes().with_checks(false).flatten() {
                         let key = String::from_utf8_lossy(attr.key.as_ref()).to_lowercase();
                         let value = attr
-                            .unescape_value()
+                            .normalized_value(XmlVersion::Implicit1_0)
                             .map(|c| c.into_owned())
                             .unwrap_or_default();
                         if key == "name" {
@@ -97,32 +132,28 @@ pub fn parse(xml: &str, now: DateTime<Utc>) -> Result<HamQslSolarData, HamQslPar
                 stack.push(name);
             }
             Ok(Event::End(end)) => {
+                flush_text(&mut text, &stack, &current_band, &mut days, &mut nights, &mut scalars);
                 let _ = stack.pop();
                 let name = String::from_utf8_lossy(end.name().as_ref()).to_lowercase();
                 if name == "band" {
                     current_band = None;
                 }
             }
-            Ok(Event::Text(text)) => {
-                let raw = match text.unescape() {
-                    Ok(cow) => cow.into_owned(),
-                    Err(_) => continue,
-                };
-                let value = raw.trim().to_string();
-                if value.is_empty() {
-                    continue;
+            // Since quick-xml 0.38 entity references (`&amp;`, `&#38;`) arrive
+            // as separate `GeneralRef` events between `Text` pieces, so text is
+            // accumulated and assigned to its element at the next tag boundary.
+            Ok(Event::Text(t)) => {
+                if let Ok(cow) = t.xml_content(XmlVersion::Implicit1_0) {
+                    text.push_str(&cow);
                 }
-                let Some(top) = stack.last() else { continue };
-                if top == "band" {
-                    if let Some((name, time)) = &current_band {
-                        if time.eq_ignore_ascii_case("day") {
-                            days.insert(name.clone(), value);
-                        } else {
-                            nights.insert(name.clone(), value);
-                        }
+            }
+            Ok(Event::GeneralRef(r)) => {
+                if let Ok(Some(ch)) = r.resolve_char_ref() {
+                    text.push(ch);
+                } else if let Ok(name) = r.decode() {
+                    if let Some(s) = resolve_predefined_entity(&name) {
+                        text.push_str(s);
                     }
-                } else {
-                    scalars.insert(top.clone(), value);
                 }
             }
             Ok(Event::Eof) => break,
@@ -272,5 +303,23 @@ mod tests {
         let data = parse("<solar></solar>", Utc::now()).unwrap();
         assert_eq!(data.k_index, 0.0);
         assert_eq!(data.propagation_rating(), "Excellent");
+    }
+
+    /// quick-xml >= 0.38 splits text around entity references; the value
+    /// must still come through whole, with the spaces around the entity.
+    #[test]
+    fn entity_references_inside_values_are_kept_whole() {
+        let xml = r##"
+            <solar>
+                <kindex>1</kindex>
+                <band name="80m &amp; 40m" time="day">Fair &amp; rising</band>
+                <band name="80m &amp; 40m" time="night">Poor&#33;</band>
+            </solar>
+        "##;
+        let data = parse(xml, Utc::now()).unwrap();
+        let band = &data.band_conditions[0];
+        assert_eq!(band.band_name, "80m & 40m");
+        assert_eq!(band.day, "Fair & rising");
+        assert_eq!(band.night, "Poor!");
     }
 }

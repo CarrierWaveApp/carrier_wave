@@ -11,7 +11,7 @@ cw-domain = { path = "../cw-domain" }
 base64 = "0.22"
 chrono = { workspace = true, features = ["serde"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
-quick-xml = "0.36"
+quick-xml = "0.41"
 rand = "0.8"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { workspace = true }

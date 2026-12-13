@@ -8,7 +8,7 @@
 
 use chrono::{DateTime, Utc};
 use quick_xml::events::Event;
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 use thiserror::Error;
 
 /// A single PSK Reporter reception report.
@@ -77,7 +77,7 @@ pub fn parse(xml: &str) -> Result<Vec<PskReporterSpot>, PskReporterParseError> {
 
                 for attr in start.attributes().with_checks(false).flatten() {
                     let key = attr.key.as_ref();
-                    let value = match attr.unescape_value() {
+                    let value = match attr.normalized_value(XmlVersion::Implicit1_0) {
                         Ok(cow) => cow.into_owned(),
                         Err(_) => continue,
                     };

@@ -9,6 +9,14 @@ section at the end of this file.
 
 ## [Unreleased]
 
+### Security
+- **Dependency security updates (server and app core).** The server moves to
+  jsonwebtoken 10.3 (claim type-confusion fix) and object_store 0.14 (quick-xml
+  denial-of-service fixes), and picks up patched cookie, serde_json and url.
+  The app's Rust core picks up patched rustls, quinn, h2, tokio and
+  webpki-roots, and moves to quick-xml 0.41. HamQSL values containing `&amp;`
+  or other entities still parse whole under the new quick-xml.
+
 ### Changed
 - **BKG is now "BKG Turf Wars" on screen** (iOS). The stored program
   slug stays `bkg`, so existing sessions and exports are unchanged.

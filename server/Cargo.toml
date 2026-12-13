@@ -43,7 +43,7 @@ tokio-tungstenite = "0.21"
 futures-util = "0.3"
 
 # Object storage abstraction (sync server blob store: memory + S3)
-object_store = { version = "0.11", features = ["aws"] }
+object_store = { version = "0.14", features = ["aws"] }
 bytes = "1"
 async-trait = "0.1"
 
@@ -71,7 +71,7 @@ hmac = "0.12"
 unicode-normalization = "0.1"
 
 # JWT (EdDSA access tokens — Phase 5 OAuth overhaul)
-jsonwebtoken = "9"
+jsonwebtoken = { version = "10.3", features = ["aws_lc_rs"] }
 # base64url for the published JWKS public key (already in the tree via jsonwebtoken)
 base64 = "0.22"
 

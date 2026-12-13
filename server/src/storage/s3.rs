@@ -12,7 +12,7 @@ use object_store::{
     aws::{AmazonS3, AmazonS3Builder},
     path::Path as ObjectPath,
     signer::Signer,
-    ObjectStore,
+    ObjectStoreExt,
 };
 use reqwest::Method;
 
