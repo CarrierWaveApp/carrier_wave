@@ -16,6 +16,9 @@ section at the end of this file.
   The app's Rust core picks up patched rustls, quinn, h2, tokio and
   webpki-roots, and moves to quick-xml 0.41. HamQSL values containing `&amp;`
   or other entities still parse whole under the new quick-xml.
+- **Web dashboards on react-router 7 (server).** The admin configurator and the
+  web logbook move to react-router 7.18 and patched build tooling; the
+  configurator drops its unused zod dependency.
 
 ### Changed
 - **BKG is now "BKG Turf Wars" on screen** (iOS). The stored program
