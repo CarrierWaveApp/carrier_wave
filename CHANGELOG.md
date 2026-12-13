@@ -25,6 +25,9 @@ section at the end of this file.
 - **App database engine updated.** The encrypted on-device store moves to
   SQLCipher 4.20 (SQLite 3.54.1) via rusqlite 0.43, fixing an SQLite
   page-cache disclosure. Existing databases open unchanged.
+- **Server listen address is configurable (server).** New `BIND_ADDR`
+  (default `0.0.0.0`); production binds `127.0.0.1` so the API is reachable
+  only through nginx.
 
 ### Changed
 - **BKG is now "BKG Turf Wars" on screen** (iOS). The stored program

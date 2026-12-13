@@ -9,6 +9,9 @@ pub struct Config {
     /// HTTP handlers, aggregators and background loops.
     pub database_max_connections: u32,
     pub admin_token: String,
+    /// Listen address (`BIND_ADDR`, default `0.0.0.0`). Production sets
+    /// `127.0.0.1` so only the local nginx reverse proxy can reach the app.
+    pub bind_addr: std::net::IpAddr,
     pub port: u16,
     pub base_url: Option<String>,
     pub invite_base_url: String,
@@ -91,6 +94,11 @@ impl Config {
             .unwrap_or_else(|_| "8080".to_string())
             .parse()
             .map_err(|_| ConfigError::Invalid("PORT must be a number"))?;
+
+        let bind_addr = env::var("BIND_ADDR")
+            .unwrap_or_else(|_| "0.0.0.0".to_string())
+            .parse()
+            .map_err(|_| ConfigError::Invalid("BIND_ADDR must be an IP address"))?;
 
         let base_url = env::var("BASE_URL").ok();
 
@@ -344,6 +352,7 @@ impl Config {
             database_url,
             database_max_connections,
             admin_token,
+            bind_addr,
             port,
             base_url,
             invite_base_url,
