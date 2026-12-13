@@ -19,6 +19,9 @@ section at the end of this file.
 - **Web dashboards on react-router 7 (server).** The admin configurator and the
   web logbook move to react-router 7.18 and patched build tooling; the
   configurator drops its unused zod dependency.
+- **SDR recorder, tools and MCP example patched.** CW SWL moves to rusqlite
+  0.43 (SQLite 3.54) and patched rustls, quinn, tokio and serde_json; its web UI,
+  `Tools/cwa` and the `cw-logbook-mcp` example (now on zod 4) audit clean.
 
 ### Changed
 - **BKG is now "BKG Turf Wars" on screen** (iOS). The stored program
