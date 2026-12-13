@@ -26,7 +26,7 @@ version = "0.8"
 optional = true
 
 [dependencies.rusqlite]
-version = "0.32"
+version = "0.43"
 # Production target: SQLCipher (encrypted at rest), key supplied at open time.
 # `bundled-sqlcipher-vendored-openssl` builds SQLCipher + OpenSSL from source so
 # the crate is self-contained on every platform (iOS/Android/Linux/Windows).

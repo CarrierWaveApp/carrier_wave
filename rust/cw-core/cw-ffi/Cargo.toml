@@ -39,7 +39,7 @@ flate2 = "1"
 sha2 = "0.10"
 # Spot engine scope DB (in-memory, unencrypted). Same crate + features as
 # cw-store so the workspace links exactly one bundled SQLCipher.
-rusqlite = { version = "0.32", features = ["bundled-sqlcipher-vendored-openssl", "functions"] }
+rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl", "functions"] }
 # Async UniFFI exports (the clubs API) are driven on a tokio runtime; reqwest
 # inside cw-net needs the net + time reactors. `macros` is for the WSJT-X
 # listener's `select!` (receive vs. shutdown) and `#[tokio::test]`.

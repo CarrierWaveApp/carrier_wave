@@ -22,6 +22,9 @@ section at the end of this file.
 - **SDR recorder, tools and MCP example patched.** CW SWL moves to rusqlite
   0.43 (SQLite 3.54) and patched rustls, quinn, tokio and serde_json; its web UI,
   `Tools/cwa` and the `cw-logbook-mcp` example (now on zod 4) audit clean.
+- **App database engine updated.** The encrypted on-device store moves to
+  SQLCipher 4.20 (SQLite 3.54.1) via rusqlite 0.43, fixing an SQLite
+  page-cache disclosure. Existing databases open unchanged.
 
 ### Changed
 - **BKG is now "BKG Turf Wars" on screen** (iOS). The stored program

@@ -171,7 +171,7 @@ impl ScopeDb {
         let conn = self.conn.lock().expect("scope db lock");
         let mut stmt =
             conn.prepare(sql).map_err(|err| ScopeQueryError::from_rusqlite(err, sql))?;
-        let columns: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
+        let columns: Vec<String> = stmt.column_names().map(|s| s.to_string()).collect();
         let column_count = columns.len();
 
         let mut rows_out: Vec<Vec<Option<String>>> = Vec::new();
@@ -214,7 +214,7 @@ impl ScopeDb {
         if !stmt.readonly() {
             return Err(ScopeQueryError::plain("band scope queries must be read-only"));
         }
-        let has_spot_id = stmt.column_names().contains(&"spot_id");
+        let has_spot_id = stmt.column_names().any(|c| c == "spot_id");
         if !has_spot_id {
             return Err(ScopeQueryError::plain(
                 "query must select a spot_id column to drive the band scope",
